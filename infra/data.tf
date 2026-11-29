@@ -29,10 +29,10 @@ data "aws_security_group" "ci" {
   name   = var.ci_security_group_name
 }
 
-# Ubuntu Server 24.04 LTS, resolved through Canonical's public SSM parameter (needs ssm:GetParameter on ci-server-role).
+# Ubuntu Server 26.04 LTS, resolved through Canonical's public SSM parameter (needs ssm:GetParameter on ci-server-role).
 # Canonical docs: the volume type in the path is ebs-gp3 for Ubuntu 23.10 and newer.
 data "aws_ssm_parameter" "ubuntu_ami" {
-  name = "/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id"
+  name = "/aws/service/canonical/ubuntu/server/26.04/stable/current/amd64/hvm/ebs-gp3/ami-id"
 }
 
 locals {

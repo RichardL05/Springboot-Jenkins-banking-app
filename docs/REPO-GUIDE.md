@@ -24,7 +24,7 @@
 
 ## One-time setup on the build server
 
-Build server: `ec2-build-server`, Ubuntu Server 26.04 LTS (x86), `t3.xlarge`, 40 GB gp3, in the public subnet, with the `ci-server-role` IAM role. The Kubernetes nodes created by Terraform use Ubuntu 24.04.
+Build server: `ec2-build-server`, Ubuntu Server 26.04 LTS (x86), `t3.xlarge`, 40 GB gp3, in the public subnet, with the `ci-server-role` IAM role. The Kubernetes nodes created by Terraform also use Ubuntu Server 26.04 LTS.
 
 Tools (as the `jenkins` user can run them): Java 21 (install `openjdk-21` explicitly, because 26.04 defaults to a newer Java), Maven, Git, Docker (jenkins in the `docker` group), Jenkins, SonarQube, Terraform 1.10 or newer, Ansible, AWS CLI v2, kubectl, **Helm**, Trivy.
 

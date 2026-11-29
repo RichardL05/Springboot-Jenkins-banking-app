@@ -31,8 +31,8 @@ Each file has one job. Terraform reads all the `.tf` files in this folder togeth
 | 1 | `versions.tf` | Sets the minimum Terraform (1.10) and provider versions, and says "keep state in S3" | No |
 | 2 | `backend.hcl` | Gives the S3 bucket name, path and region for the state file | Only if you change the bucket name |
 | 3 | `variables.tf` | Lists the settings that can change: instance types, worker count, allowed IP ranges | Rarely |
-| 4 | `terraform.tfvars` | **Your values.** Currently holds `vpc_name` | **Yes, before the first run** |
-| 5 | `data.tf` | Looks up what already exists: your VPC, subnets, the `sg-ci` security group, the Ubuntu 24.04 image | No |
+| 4 | `terraform.tfvars` | **Your values.** Holds `vpc_name` and `ci_security_group_name` | **Yes, before the first run** |
+| 5 | `data.tf` | Looks up what already exists: your VPC, subnets, the `ec2-sg-ci` security group, the Ubuntu 24.04 image | No |
 | 6 | `iam.tf` | Creates the IAM role and instance profile for the three servers (pull from ECR, SSM) | No |
 | 7 | `security.tf` | Creates two security groups (firewalls): one for the load balancer, one for the servers | No |
 | 8 | `keys.tf` | Creates the SSH key pair and saves the private key to `ansible/banking-k8s.pem` | No |
@@ -54,7 +54,7 @@ Each file has one job. Terraform reads all the `.tf` files in this folder togeth
 
 1. Create the S3 bucket for the state, with **versioning on**. The name must match `bucket` in `backend.hcl` (default `richard-banking-demo-tfstate-aps1`).
 2. In `terraform.tfvars`, set `vpc_name` to the **Name tag** of your VPC.
-3. Make sure the build server's security group is named `sg-ci`.
+3. Make sure the build server's security group is named `ec2-sg-ci` (the value of `ci_security_group_name`).
 
 ## Run by hand (from the build server)
 

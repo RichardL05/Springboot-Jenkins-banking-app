@@ -1,5 +1,9 @@
 # ansible/ — builds the Kubernetes cluster
 
+**In one sentence:** Ansible connects to the 3 servers Terraform made and installs Kubernetes on them.
+
+**Runs after:** `infra/` (Terraform). **Runs before:** `chart/` (the app needs a cluster to run on).
+
 ## What is this folder?
 
 Terraform gives us three empty Ubuntu servers. Ansible logs in to them over SSH and turns them into a Kubernetes cluster, using a tool called **kubeadm**. Jenkins runs it in the "Ansible kubeadm" stage.

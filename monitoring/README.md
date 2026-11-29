@@ -1,5 +1,9 @@
 # monitoring/ — Prometheus and Grafana
 
+**In one sentence:** installs the dashboards that show how healthy the cluster is.
+
+**Runs after:** the app is deployed. It does not affect the app itself.
+
 ## What is this folder?
 
 - **Prometheus** collects numbers (CPU, memory, pod counts) from the cluster every few seconds and stores them.

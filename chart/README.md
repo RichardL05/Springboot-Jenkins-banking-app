@@ -1,5 +1,9 @@
 # chart/ — Helm chart for the banking app
 
+**In one sentence:** one command that puts the banking app on the Kubernetes cluster.
+
+**Runs after:** `ansible/` (the cluster must exist) and the image push to ECR.
+
 ## What is this folder?
 
 **Helm** is the package manager for Kubernetes. A *chart* is a package: a set of Kubernetes templates plus a few settings. Instead of applying several YAML files by hand, one command installs or upgrades the whole app. Jenkins runs it in the "Deploy to Kubernetes (Helm)" stage.

@@ -1,5 +1,9 @@
 # infra/ — Terraform
 
+**In one sentence:** Terraform creates the servers, firewalls, load balancer and image repository in AWS.
+
+**Runs first:** nothing else can start until these exist.
+
 ## What is this folder?
 
 Terraform is a tool where you describe AWS resources in text files, and it creates them for you. This folder describes everything the Kubernetes cluster needs **inside the VPC you built by hand**: three servers, firewalls, a load balancer and an image repository.
@@ -18,18 +22,27 @@ You do not have to run it yourself. Jenkins runs it in three stages: "Terraform 
 | ECR repository `banking-demo` | Where Jenkins pushes the Docker image |
 | `ansible/inventory.ini` | A file listing the server IPs, so Ansible knows where to connect |
 
-## The files, and what to read first
+## The files, one by one
 
-| File | What it does |
-|---|---|
-| `versions.tf` | Minimum Terraform (1.10) and provider versions, and says "store state in S3" |
-| `backend.hcl` | The S3 bucket name, path and region for the state file |
-| `variables.tf` | The settings you can change (instance types, worker count, allowed IP ranges) |
-| `terraform.tfvars` | **Your values.** You must edit `vpc_name` here |
-| `main.tf` | All the resources, in build order: look-ups, IAM, security groups, key pair, servers, load balancer, ECR, inventory |
-| `outputs.tf` | What Terraform prints at the end: load balancer address, ECR URL, server IPs |
+Each file has one job. Terraform reads all the `.tf` files in this folder together, so the order does not matter, but this is the order the resources depend on each other.
 
-Terraform reads every `.tf` file in the folder as one configuration. `backend.hcl` and `terraform.tfvars` are not `.tf` files, so they are passed in separately (`-backend-config=backend.hcl` is added by hand or by Jenkins; `terraform.tfvars` is picked up automatically).
+| Order | File | What it does | Do you edit it? |
+|---|---|---|---|
+| 1 | `versions.tf` | Sets the minimum Terraform (1.10) and provider versions, and says "keep state in S3" | No |
+| 2 | `backend.hcl` | Gives the S3 bucket name, path and region for the state file | Only if you change the bucket name |
+| 3 | `variables.tf` | Lists the settings that can change: instance types, worker count, allowed IP ranges | Rarely |
+| 4 | `terraform.tfvars` | **Your values.** Currently holds `vpc_name` | **Yes, before the first run** |
+| 5 | `data.tf` | Looks up what already exists: your VPC, subnets, the `sg-ci` security group, the Ubuntu 24.04 image | No |
+| 6 | `iam.tf` | Creates the IAM role and instance profile for the three servers (pull from ECR, SSM) | No |
+| 7 | `security.tf` | Creates two security groups (firewalls): one for the load balancer, one for the servers | No |
+| 8 | `keys.tf` | Creates the SSH key pair and saves the private key to `ansible/banking-k8s.pem` | No |
+| 9 | `ec2.tf` | Creates the 3 servers: 1 control plane (`t3.medium`) and 2 workers (`t3.large`) in the private subnets | No |
+| 10 | `alb.tf` | Creates the public load balancer: port 80 goes to the app, port 3000 goes to Grafana | No |
+| 11 | `ecr.tf` | Creates the ECR repository `banking-demo` | No |
+| 12 | `inventory.tf` | Writes `ansible/inventory.ini` with the server IPs for Ansible | No |
+| 13 | `outputs.tf` | Prints the load balancer address, ECR URL and server IPs at the end | No |
+
+`backend.hcl` and `terraform.tfvars` are not `.tf` files. `terraform.tfvars` is picked up automatically. `backend.hcl` is passed with `-backend-config=backend.hcl` on `terraform init`.
 
 ## Key ideas in plain words
 

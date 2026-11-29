@@ -1,0 +1,25 @@
+# The app keeps balances in memory, so it must run as ONE replica.
+replicaCount: 1
+
+image:
+  repository: ""        # set by Jenkins: <account>.dkr.ecr.ap-south-1.amazonaws.com/banking-demo
+  tag: "latest"         # set by Jenkins: the commit ID
+  pullPolicy: IfNotPresent
+
+# Name of the docker-registry Secret Jenkins creates so the nodes can pull from ECR
+imagePullSecretName: ecr-pull
+
+# Passed by Jenkins with --set-string from a stored credential. Never commit a real value.
+demoPassword: ""
+
+service:
+  type: NodePort
+  port: 8080
+  nodePort: 30080       # the ALB target group sends traffic to this port on the workers
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 384Mi
+  limits:
+    memory: 768Mi

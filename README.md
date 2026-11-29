@@ -57,3 +57,18 @@ Application sources and execution instructions are provided for user-run verific
 - https://docs.spring.io/spring-boot/system-requirements.html
 - https://docs.spring.io/spring-security/reference/servlet/authentication/passwords/form.html
 - https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html
+
+## Pipeline and infrastructure
+
+This repository also holds everything needed to build, test, deploy and monitor the app on Kubernetes.
+
+| Path | What it is | Details |
+|---|---|---|
+| `Jenkinsfile` | The CI/CD pipeline (12 stages plus success/failure email) | `docs/REPO-GUIDE.md` |
+| `infra/` | Terraform for the cluster nodes, load balancer, ECR and IAM | `infra/README.md` |
+| `ansible/` | Builds the kubeadm Kubernetes cluster | `ansible/README.md` |
+| `chart/` | Helm chart for this app | `chart/README.md` |
+| `monitoring/` | Prometheus and Grafana settings | `monitoring/README.md` |
+| `src/test/` | Unit tests, run by the pipeline | |
+
+Start with `docs/REPO-GUIDE.md`.

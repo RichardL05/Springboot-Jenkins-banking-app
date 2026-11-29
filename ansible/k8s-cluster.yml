@@ -1,0 +1,211 @@
+---
+# Builds a kubeadm Kubernetes cluster on the 3 Ubuntu nodes Terraform created.
+# Safe to run again: every step checks whether it is already done.
+# Only ansible.builtin modules are used, so plain ansible-core is enough.
+
+- name: Prepare every node (swap, kernel, containerd, kubeadm packages)
+  hosts: all
+  become: true
+  tasks:
+    - name: Turn swap off now
+      ansible.builtin.command: swapoff -a
+      changed_when: false
+
+    - name: Keep swap off after reboot
+      ansible.builtin.replace:
+        path: /etc/fstab
+        regexp: '^([^#].*\sswap\s.*)$'
+        replace: '# \1'
+
+    - name: Load kernel modules at boot
+      ansible.builtin.copy:
+        dest: /etc/modules-load.d/k8s.conf
+        content: |
+          overlay
+          br_netfilter
+        mode: "0644"
+
+    - name: Load kernel modules now
+      ansible.builtin.command: "modprobe {{ item }}"
+      loop: [overlay, br_netfilter]
+      changed_when: false
+
+    - name: Kernel settings Kubernetes needs
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/99-k8s.conf
+        content: |
+          net.bridge.bridge-nf-call-iptables  = 1
+          net.bridge.bridge-nf-call-ip6tables = 1
+          net.ipv4.ip_forward                 = 1
+        mode: "0644"
+      register: sysctl_file
+
+    - name: Apply kernel settings
+      ansible.builtin.command: sysctl --system
+      when: sysctl_file.changed
+
+    - name: Install base packages
+      ansible.builtin.apt:
+        name: [apt-transport-https, ca-certificates, curl, gpg, containerd]
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Create the apt keyrings folder
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Add the Kubernetes apt signing key (same steps as the kubeadm install guide)
+      ansible.builtin.shell: >
+        curl -fsSL https://pkgs.k8s.io/core:/stable:/v{{ k8s_minor }}/deb/Release.key |
+        gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring-{{ k8s_minor }}.gpg
+      args:
+        creates: "/etc/apt/keyrings/kubernetes-apt-keyring-{{ k8s_minor }}.gpg"
+
+    - name: Add the Kubernetes apt repository
+      ansible.builtin.apt_repository:
+        repo: "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring-{{ k8s_minor }}.gpg] https://pkgs.k8s.io/core:/stable:/v{{ k8s_minor }}/deb/ /"
+        filename: kubernetes
+        state: present
+
+    - name: Install kubelet, kubeadm and kubectl
+      ansible.builtin.apt:
+        name: [kubelet, kubeadm, kubectl]
+        update_cache: true
+
+    - name: Hold Kubernetes package versions
+      ansible.builtin.dpkg_selections:
+        name: "{{ item }}"
+        selection: hold
+      loop: [kubelet, kubeadm, kubectl]
+
+    - name: Write containerd config with the systemd cgroup driver
+      ansible.builtin.shell: |
+        containerd config default | sed 's/SystemdCgroup = false/SystemdCgroup = true/' > /etc/containerd/config.toml
+        touch /etc/containerd/.configured-by-ansible
+      args:
+        creates: /etc/containerd/.configured-by-ansible
+      register: containerd_config
+
+    - name: Restart containerd when its config changed
+      ansible.builtin.systemd:
+        name: containerd
+        state: restarted
+        enabled: true
+      when: containerd_config.changed
+
+    - name: Make sure containerd and kubelet run at boot
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        state: started
+        enabled: true
+      loop: [containerd, kubelet]
+
+- name: Start the control plane
+  hosts: control_plane
+  become: true
+  tasks:
+    - name: kubeadm init
+      ansible.builtin.command: >
+        kubeadm init
+        --apiserver-advertise-address={{ ansible_host }}
+        --pod-network-cidr={{ pod_cidr }}
+      args:
+        creates: /etc/kubernetes/admin.conf
+
+    - name: Check whether Calico is already installed
+      ansible.builtin.command: kubectl get namespace tigera-operator
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+      register: calico_ns
+      failed_when: false
+      changed_when: false
+
+    - name: Install the Calico CRDs (Calico docs, operator install step 1)
+      ansible.builtin.command: "kubectl create -f https://raw.githubusercontent.com/projectcalico/calico/{{ calico_version }}/manifests/{{ calico_crd_file }}"
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+      when: calico_ns.rc != 0
+
+    - name: Install the Tigera operator (step 2)
+      ansible.builtin.command: "kubectl create -f https://raw.githubusercontent.com/projectcalico/calico/{{ calico_version }}/manifests/tigera-operator.yaml"
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+      when: calico_ns.rc != 0
+
+    - name: Download the Calico custom resources (step 3)
+      ansible.builtin.get_url:
+        url: "https://raw.githubusercontent.com/projectcalico/calico/{{ calico_version }}/manifests/custom-resources.yaml"
+        dest: /tmp/calico-custom-resources.yaml
+        mode: "0644"
+      when: calico_ns.rc != 0
+
+    - name: Stop if Calico's pod range differs from pod_cidr
+      ansible.builtin.command: "grep -q 'cidr: {{ pod_cidr }}' /tmp/calico-custom-resources.yaml"
+      changed_when: false
+      when: calico_ns.rc != 0
+
+    - name: Create the Calico resources (step 4)
+      ansible.builtin.command: kubectl create -f /tmp/calico-custom-resources.yaml
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+      when: calico_ns.rc != 0
+
+    - name: Create a worker join command
+      ansible.builtin.command: kubeadm token create --print-join-command
+      register: join_output
+      changed_when: false
+
+    - name: Remember the join command
+      ansible.builtin.set_fact:
+        join_command: "{{ join_output.stdout }}"
+
+- name: Join the workers
+  hosts: workers
+  become: true
+  tasks:
+    - name: kubeadm join
+      ansible.builtin.command: "{{ hostvars[groups['control_plane'][0]].join_command }}"
+      args:
+        creates: /etc/kubernetes/kubelet.conf
+
+- name: Check the cluster and hand the kubeconfig to Jenkins
+  hosts: control_plane
+  become: true
+  tasks:
+    - name: Wait until every Calico component reports AVAILABLE True (step 5)
+      ansible.builtin.shell: kubectl get tigerastatus --no-headers | awk '{n++} $2!="True"{f=1} END{exit (f||n==0)}'
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+      register: calico_ready
+      retries: 40
+      delay: 15
+      until: calico_ready.rc == 0
+      changed_when: false
+
+    - name: Wait until every node is Ready
+      ansible.builtin.command: kubectl wait --for=condition=Ready node --all --timeout=60s
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+      register: nodes_ready
+      retries: 10
+      delay: 15
+      until: nodes_ready.rc == 0
+      changed_when: false
+
+    - name: Copy admin.conf to the build server (~/.kube/config of the user running Ansible)
+      ansible.builtin.fetch:
+        src: /etc/kubernetes/admin.conf
+        dest: "{{ lookup('env', 'HOME') }}/.kube/config"
+        flat: true
+
+- name: Lock down the kubeconfig on the build server
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Only the owner may read the kubeconfig
+      ansible.builtin.file:
+        path: "{{ lookup('env', 'HOME') }}/.kube/config"
+        mode: "0600"

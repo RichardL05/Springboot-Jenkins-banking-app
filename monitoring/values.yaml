@@ -1,0 +1,39 @@
+# Values for the kube-prometheus-stack Helm chart (Prometheus + Grafana).
+# The Grafana admin password is passed by Jenkins with --set-string grafana.adminPassword=...
+
+alertmanager:
+  enabled: false          # Jenkins already emails build results; no alert routing in this project
+
+grafana:
+  service:
+    type: NodePort
+    nodePort: 30030       # the ALB listener on port 3000 forwards here
+  persistence:
+    enabled: false        # no storage class on a plain kubeadm cluster
+  resources:
+    requests:
+      cpu: 100m
+      memory: 192Mi
+    limits:
+      memory: 384Mi
+
+prometheus:
+  prometheusSpec:
+    retention: 2d         # stored on the pod's temporary disk (no persistent volume)
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+      limits:
+        memory: 1Gi
+
+# kubeadm binds these components to localhost, so Prometheus could not scrape them and
+# the targets page would show red. Switched off to keep the dashboards clean.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false

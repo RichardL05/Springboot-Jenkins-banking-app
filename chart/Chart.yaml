@@ -1,0 +1,6 @@
+apiVersion: v2
+name: banking-demo
+description: Spring Boot banking demo application
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

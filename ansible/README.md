@@ -49,7 +49,7 @@ kubectl get nodes                                 # expect 3 nodes, all Ready
 
 | Symptom | Likely cause |
 |---|---|
-| Ansible cannot connect | The nodes' security group must allow SSH from `sg-ci`, and `inventory.ini` and the `.pem` file must exist (Terraform makes both) |
+| Ansible cannot connect | The nodes' security group must allow SSH from `ec2-sg-ci`, and `inventory.ini` and the `.pem` file must exist (Terraform makes both) |
 | Playbook stops on the Calico range check | Calico's default range differs from `pod_cidr`. Make them match |
 | Nodes stay NotReady | Calico is not up yet. Run `kubectl get tigerastatus` on the control plane |
 

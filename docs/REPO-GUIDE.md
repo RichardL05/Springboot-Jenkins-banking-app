@@ -16,15 +16,17 @@
 
 0. Check `pod_cidr` in `ansible/group_vars/all.yml` (default `192.168.0.0/16`, used by Calico). It must not overlap your VPC CIDR. Look at the VPC CIDR in the console; the wizard default `10.0.0.0/16` is fine.
 
-1. `infra/terraform.tfvars`: set `vpc_name` to the Name tag of your VPC.
+1. `infra/terraform.tfvars`: `vpc_name` is the Name tag of your VPC (`Springboot_Banking_app_VPC-vpc`) and `ci_security_group_name` is the build server security group (`ec2-sg-ci`). Change them if yours differ.
 2. `infra/backend.hcl`: the S3 bucket name. Default is `richard-banking-demo-tfstate-aps1`. Create the bucket by hand with versioning on, or change the name.
 3. `Jenkinsfile`: set `NOTIFY_EMAIL`.
-4. Name the build server security group `sg-ci`, or change `ci_security_group_name` in `infra/variables.tf`.
+4. The build server security group is `ec2-sg-ci`. If you rename it, change `ci_security_group_name` in `infra/terraform.tfvars`.
 5. Optional: put your own IP in `allowed_cidr_blocks`. The build server public IP must be allowed too, because the smoke test calls the ALB.
 
 ## One-time setup on the build server
 
-Tools (as the `jenkins` user can run them): Java 21, Maven, Git, Docker (jenkins in the `docker` group), Jenkins, SonarQube, Terraform 1.10 or newer, Ansible, AWS CLI v2, kubectl, **Helm**, Trivy.
+Build server: `ec2-build-server`, Ubuntu Server 26.04 LTS (x86), `t3.xlarge`, 40 GB gp3, in the public subnet, with the `ci-server-role` IAM role. The Kubernetes nodes created by Terraform use Ubuntu 24.04.
+
+Tools (as the `jenkins` user can run them): Java 21 (install `openjdk-21` explicitly, because 26.04 defaults to a newer Java), Maven, Git, Docker (jenkins in the `docker` group), Jenkins, SonarQube, Terraform 1.10 or newer, Ansible, AWS CLI v2, kubectl, **Helm**, Trivy.
 
 Jenkins:
 - Plugins: Pipeline, Git, GitHub, SonarQube Scanner, Email Extension, Credentials Binding, JUnit.

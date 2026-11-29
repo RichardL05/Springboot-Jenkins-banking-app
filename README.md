@@ -23,7 +23,13 @@ java -jar target/banking-demo-0.1.0.jar --server.address=0.0.0.0
 
 From a separate client, open http://PUBLIC_IP:8080, replacing PUBLIC_IP with the host public IP. Restrict TCP 8080 access to your verification client. For deployed private access, use http://PRIVATE_HOSTNAME:80 from the team network or VPN. Sign in with username `demo` and password `DemoBank2026!`. Set `DEMO_PASSWORD` before starting to override the demo password. The login page displays the default credentials as demo guidance.
 
-The Java command above binds to all host interfaces for a separate-client check. `BIND_ADDRESS` and `PORT` can override the listener. Sessions expire after 30 minutes of inactivity. Use a single app instance because balances, history and retry records live in process memory. All sessions use the same demo account and data. Restarting restores the seed data. Seed transactions illustrate recent activity and do not represent a complete opening ledger.
+**On the build server**, Jenkins already uses port 8080, so run the app on 8081 instead:
+
+```sh
+PORT=8081 BIND_ADDRESS=0.0.0.0 java -jar target/banking-demo-0.1.0.jar
+```
+
+Then open `http://PUBLIC_IP:8081`. The Java command above binds to all host interfaces for a separate-client check. `BIND_ADDRESS` and `PORT` can override the listener. Sessions expire after 30 minutes of inactivity. Use a single app instance because balances, history and retry records live in process memory. All sessions use the same demo account and data. Restarting restores the seed data. Seed transactions illustrate recent activity and do not represent a complete opening ledger.
 
 ## Docker alternative
 
@@ -50,10 +56,40 @@ Transfers are synchronized in memory and use a request key to prevent duplicate 
 
 ## Verification status
 
-Application sources and execution instructions are provided for user-run verification. The Maven build, running server and browser flows have not been executed in your environment. No database or AWS resources are required for this UI demonstration.
+Application sources and execution instructions are provided for user-run verification. The Maven build, running server and browser flows have not been executed in your environment. No database is required. Running the app locally needs no AWS resources; the pipeline described below does create AWS resources.
 
 ## References
 
 - https://docs.spring.io/spring-boot/system-requirements.html
 - https://docs.spring.io/spring-security/reference/servlet/authentication/passwords/form.html
 - https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html
+
+## Pipeline and infrastructure
+
+This repository also holds everything needed to build, test, deploy and monitor the app on Kubernetes.
+
+| Path | What it is | Details |
+|---|---|---|
+| `Jenkinsfile` | The CI/CD pipeline (12 stages plus success/failure email) | `docs/REPO-GUIDE.md` |
+| `infra/` | Terraform for the cluster nodes, load balancer, ECR and IAM | `infra/README.md` |
+| `ansible/` | Builds the kubeadm Kubernetes cluster | `ansible/README.md` |
+| `chart/` | Helm chart for this app | `chart/README.md` |
+| `monitoring/` | Prometheus and Grafana settings | `monitoring/README.md` |
+| `src/test/` | Unit tests, run by the pipeline | |
+
+## Reaching the deployed app
+
+After the pipeline has run, Terraform prints the load balancer address. Get it again any time with:
+
+```sh
+cd infra && terraform output alb_dns_name
+```
+
+| What | Address |
+|---|---|
+| Banking app | `http://<alb-address>` (port 80) |
+| Grafana | `http://<alb-address>:3000` |
+
+The load balancer is public, so keep `allowed_cidr_blocks` in `infra/variables.tf` limited to your own IP if you can. The deployed app uses the same demo login as above, but with the password stored in the Jenkins credential `banking-demo-password`.
+
+Start with `docs/REPO-GUIDE.md`.

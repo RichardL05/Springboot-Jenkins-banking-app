@@ -1,0 +1,12 @@
+---
+# Change versions and the pod network range here, in one place.
+k8s_minor: "1.36"
+
+# Calico (Tigera operator install). Version taken from the Calico install docs; check docs.tigera.io for newer ones.
+calico_version: "v3.33.1"
+# The Calico docs use v3_projectcalico_org.yaml for Kubernetes 1.36 or later, and the v1beta1 file for 1.34 and 1.35.
+calico_crd_file: "{{ 'v3_projectcalico_org.yaml' if k8s_minor is version('1.36', '>=') else 'v3_projectcalico_org-v1beta1.yaml' }}"
+
+# Range for pod IPs. It must NOT overlap your VPC CIDR. It must match the cidr in Calico's custom-resources.yaml
+# (the playbook stops with a clear message if it does not).
+pod_cidr: "192.168.0.0/16"

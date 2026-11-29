@@ -14,7 +14,7 @@ You do not have to run it yourself. Jenkins runs it in three stages: "Terraform 
 
 | Resource | Details |
 |---|---|
-| 3 EC2 servers (Ubuntu 24.04) | 1 control plane (`t3.medium`) and 2 workers (`t3.large`), in the private subnets |
+| 3 EC2 servers (Ubuntu 26.04) | 1 control plane (`t3.medium`) and 2 workers (`t3.large`), in the private subnets |
 | IAM role + instance profile | Lets the servers pull images from ECR |
 | 2 security groups (firewalls) | One for the load balancer, one for the three servers |
 | SSH key pair | Terraform creates it. The private key is saved to `ansible/banking-k8s.pem` |
@@ -32,7 +32,7 @@ Each file has one job. Terraform reads all the `.tf` files in this folder togeth
 | 2 | `backend.hcl` | Gives the S3 bucket name, path and region for the state file | Only if you change the bucket name |
 | 3 | `variables.tf` | Lists the settings that can change: instance types, worker count, allowed IP ranges | Rarely |
 | 4 | `terraform.tfvars` | **Your values.** Holds `vpc_name` and `ci_security_group_name` | **Yes, before the first run** |
-| 5 | `data.tf` | Looks up what already exists: your VPC, subnets, the `ec2-sg-ci` security group, the Ubuntu 24.04 image | No |
+| 5 | `data.tf` | Looks up what already exists: your VPC, subnets, the `ec2-sg-ci` security group, the Ubuntu 26.04 image | No |
 | 6 | `iam.tf` | Creates the IAM role and instance profile for the three servers (pull from ECR, SSM) | No |
 | 7 | `security.tf` | Creates two security groups (firewalls): one for the load balancer, one for the servers | No |
 | 8 | `keys.tf` | Creates the SSH key pair and saves the private key to `ansible/banking-k8s.pem` | No |

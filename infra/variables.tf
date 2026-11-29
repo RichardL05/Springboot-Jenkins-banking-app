@@ -16,7 +16,7 @@ variable "vpc_name" {
 variable "ci_security_group_name" {
   description = "Group name of the build server security group created by hand."
   type        = string
-  default     = "sg-ci"
+  default     = "ec2-sg-ci"
 }
 
 variable "name_prefix" {

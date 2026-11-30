@@ -97,6 +97,12 @@
         selection: hold
       loop: [kubelet, kubeadm, kubectl]
 
+    - name: Create the containerd config folder (the Ubuntu package does not create it)
+      ansible.builtin.file:
+        path: /etc/containerd
+        state: directory
+        mode: "0755"
+
     - name: Write containerd config with the systemd cgroup driver
       ansible.builtin.shell: |
         containerd config default | sed 's/SystemdCgroup = false/SystemdCgroup = true/' > /etc/containerd/config.toml

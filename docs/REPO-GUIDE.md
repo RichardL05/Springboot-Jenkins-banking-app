@@ -33,7 +33,7 @@ Jenkins:
 - SonarQube runs as a Docker container on the build server, published on port **8082** (`-p 8082:9000`). Some networks block port 9000. In Jenkins use the server URL `http://localhost:8082`.
 - SonarQube server named `sonarqube` (Manage Jenkins > System) and a token credential for it.
 - Credentials (Secret text): `banking-demo-password` (the app demo password) and `grafana-admin-password`.
-- Email Extension SMTP settings (Gmail app password).
+- Email Extension SMTP settings: Amazon SES SMTP endpoint `email-smtp.ap-south-1.amazonaws.com`, port 465 with SSL, the SMTP credentials stored as a Jenkins credential `ses-smtp`. The sender (System Admin e-mail address) must be a verified SES identity.
 - Webhook from GitHub to `http://<build-server>:8080/github-webhook/`.
 - **SonarQube webhook (mandatory for the quality gate):** in SonarQube go to Administration > Configuration > Webhooks and add `http://<build-server-private-ip>:8080/sonarqube-webhook/` (use the server's private IP, not `localhost`, because SonarQube runs inside a container). SonarQube blocks private addresses by default: in this version, turn off **Administration > Configuration > General settings > Security > Enable local webhooks validation** first, otherwise the webhook is rejected. Safe for a lab, not for production. Without it the `waitForQualityGate` step waits until its 10 minute timeout.
 

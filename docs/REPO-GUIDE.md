@@ -8,7 +8,7 @@
 | `Dockerfile` | Multi-stage image. The container listens on 8080. |
 | `Jenkinsfile` | The whole pipeline (12 stages plus success/failure email). |
 | `infra/` | Terraform: nodes, node IAM role, security groups, ECR, ALB, SSH key pair. |
-| `ansible/` | Builds the kubeadm Kubernetes cluster on the three nodes and installs Calico as the pod network. |
+| `ansible/` | Builds the kubeadm Kubernetes cluster on the nodes and installs Calico as the pod network. |
 | `chart/` | Helm chart for the banking app. |
 | `monitoring/values.yaml` | Values for the Prometheus + Grafana Helm chart. |
 

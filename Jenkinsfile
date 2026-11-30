@@ -15,7 +15,7 @@ pipeline {
         AWS_DEFAULT_REGION = 'ap-south-1'
         ECR_REPO           = 'banking-demo'
         TF_IN_AUTOMATION   = 'true'
-        NOTIFY_EMAIL       = 'CHANGE-ME@example.com'   // where success/failure emails go
+        NOTIFY_EMAIL       = 'richardrd8682@gmail.com'   // where success/failure emails go
         INFRA_CHANGES      = 'false'
         ALB_DNS            = 'not created yet'
         // Optional: pin the monitoring chart, for example '--version 75.0.0'. Empty means latest.

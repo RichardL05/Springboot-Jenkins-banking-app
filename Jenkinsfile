@@ -16,8 +16,6 @@ pipeline {
         ECR_REPO           = 'banking-demo'
         TF_IN_AUTOMATION   = 'true'
         NOTIFY_EMAIL       = 'richardrd8682@gmail.com'   // where success/failure emails go
-        INFRA_CHANGES      = 'false'
-        ALB_DNS            = 'not created yet'
         // Optional: pin the monitoring chart, for example '--version 75.0.0'. Empty means latest.
         MONITORING_CHART_VERSION_FLAG = ''
     }
@@ -186,8 +184,8 @@ pipeline {
                 body: """Result: SUCCESS
 Commit: ${env.IMAGE_TAG}
 Infrastructure stages: ${env.INFRA_CHANGES == 'true' ? 'ran' : 'skipped, no changes'}
-App: http://${env.ALB_DNS}
-Grafana: http://${env.ALB_DNS}:3000
+App: http://${env.ALB_DNS ?: 'not created yet'}
+Grafana: http://${env.ALB_DNS ?: 'not created yet'}:3000
 Build: ${env.BUILD_URL}"""
         }
         failure {

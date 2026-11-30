@@ -14,7 +14,7 @@ You do not have to run it yourself. Jenkins runs it in three stages: "Terraform 
 
 | Resource | Details |
 |---|---|
-| 3 EC2 servers (Ubuntu 26.04) | 1 control plane (`t3.medium`) and 2 workers (`t3.large`), in the private subnets |
+| EC2 servers (Ubuntu 26.04) | 1 control plane (`t3.medium`) and 1 worker by default (`t3.large`, set by `worker_count` in `terraform.tfvars`), in the private subnets |
 | IAM role + instance profile | Lets the servers pull images from ECR |
 | 2 security groups (firewalls) | One for the load balancer, one for the three servers |
 | SSH key pair | Terraform creates it. The private key is saved to `ansible/banking-k8s.pem` |
@@ -36,7 +36,7 @@ Each file has one job. Terraform reads all the `.tf` files in this folder togeth
 | 6 | `iam.tf` | Creates the IAM role and instance profile for the three servers (pull from ECR, SSM) | No |
 | 7 | `security.tf` | Creates two security groups (firewalls): one for the load balancer, one for the servers | No |
 | 8 | `keys.tf` | Creates the SSH key pair and saves the private key to `ansible/banking-k8s.pem` | No |
-| 9 | `ec2.tf` | Creates the 3 servers: 1 control plane (`t3.medium`) and 2 workers (`t3.large`) in the private subnets | No |
+| 9 | `ec2.tf` | Creates the servers: 1 control plane (`t3.medium`) and `worker_count` workers (`t3.large`, default 1 in `terraform.tfvars`) in the private subnets | No |
 | 10 | `alb.tf` | Creates the public load balancer: port 80 goes to the app, port 3000 goes to Grafana | No |
 | 11 | `ecr.tf` | Creates the ECR repository `banking-demo` | No |
 | 12 | `inventory.tf` | Writes `ansible/inventory.ini` with the server IPs for Ansible | No |

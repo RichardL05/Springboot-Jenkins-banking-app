@@ -1,11 +1,28 @@
 ---
-# Builds a kubeadm Kubernetes cluster on the 3 Ubuntu nodes Terraform created.
+# Builds a kubeadm Kubernetes cluster on the Ubuntu nodes Terraform created.
 # Safe to run again: every step checks whether it is already done.
 # Only ansible.builtin modules are used, so plain ansible-core is enough.
 
 - name: Prepare every node (swap, kernel, containerd, kubeadm packages)
   hosts: all
   become: true
+  gather_facts: false
+  pre_tasks:
+    # A node created a few seconds ago may not accept SSH yet, so wait for it first
+    - name: Wait until the node accepts SSH
+      ansible.builtin.wait_for_connection:
+        delay: 5
+        timeout: 300
+
+    # First boot still runs updates; wait so the package steps below do not hit the apt lock
+    - name: Wait for first-boot setup to finish
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+      failed_when: false
+
+    - name: Gather facts
+      ansible.builtin.setup:
+
   tasks:
     - name: Turn swap off now
       ansible.builtin.command: swapoff -a

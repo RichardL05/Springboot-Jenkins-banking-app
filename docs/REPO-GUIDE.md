@@ -26,15 +26,16 @@
 
 Build server: `ec2-build-server`, Ubuntu Server 26.04 LTS (x86), `t3.xlarge`, 40 GB gp3, in the public subnet, with the `ci-server-role` IAM role. The Kubernetes nodes created by Terraform also use Ubuntu Server 26.04 LTS.
 
-Tools (as the `jenkins` user can run them): Java 21 (install `openjdk-21` explicitly, because 26.04 defaults to a newer Java), Maven, Git, Docker (jenkins in the `docker` group), Jenkins, SonarQube, Terraform 1.10 or newer, Ansible, AWS CLI v2, kubectl, **Helm**, Trivy.
+Tools (as the `jenkins` user can run them): Java 21 (install `openjdk-21-jdk-headless` explicitly, because 26.04 defaults to a newer Java; the JDK is needed to compile), Maven, Git, Docker (jenkins in the `docker` group), Jenkins, SonarQube, Terraform 1.10 or newer, Ansible, AWS CLI v2, kubectl, **Helm**, Trivy.
 
 Jenkins:
 - Plugins: Pipeline, Git, GitHub, SonarQube Scanner, Email Extension, Credentials Binding, JUnit.
+- SonarQube runs as a Docker container on the build server, published on port **8082** (`-p 8082:9000`). Some networks block port 9000. In Jenkins use the server URL `http://localhost:8082`.
 - SonarQube server named `sonarqube` (Manage Jenkins > System) and a token credential for it.
 - Credentials (Secret text): `banking-demo-password` (the app demo password) and `grafana-admin-password`.
 - Email Extension SMTP settings (Gmail app password).
 - Webhook from GitHub to `http://<build-server>:8080/github-webhook/`.
-- **SonarQube webhook (mandatory for the quality gate):** in SonarQube go to Administration > Configuration > Webhooks and add `http://<jenkins-address>:8080/sonarqube-webhook/`. Without it the `waitForQualityGate` step waits until its 10 minute timeout.
+- **SonarQube webhook (mandatory for the quality gate):** in SonarQube go to Administration > Configuration > Webhooks and add `http://<build-server-private-ip>:8080/sonarqube-webhook/` (use the server's private IP, not `localhost`, because SonarQube runs inside a container). Without it the `waitForQualityGate` step waits until its 10 minute timeout.
 
 `ci-server-role` needs permission for EC2, ELB, ECR, IAM (create the node role and profile), the state bucket, and `ssm:GetParameter`.
 

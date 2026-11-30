@@ -25,7 +25,7 @@ Running it again is safe: every step first checks whether it is already done, so
 1. **All three servers:** turn swap off (Kubernetes requires it), set kernel options, install containerd (runs the containers), then install kubelet, kubeadm and kubectl.
 2. **Control plane:** run `kubeadm init` to start the cluster, then install **Calico**. Calico is the pod network: it lets pods on different servers talk to each other.
 3. **Workers:** run `kubeadm join` so they join the cluster.
-4. **Wait** until Calico and all three nodes report Ready.
+4. **Wait** until Calico and all nodes report Ready.
 5. **Copy the kubeconfig** (the cluster login file) to `~/.kube/config` on the build server, so `kubectl` and `helm` work from there.
 
 ## Settings in `group_vars/all.yml`
@@ -42,7 +42,7 @@ Running it again is safe: every step first checks whether it is already done, so
 cd ansible
 ansible-playbook --syntax-check k8s-cluster.yml   # check the playbook for mistakes
 ansible-playbook k8s-cluster.yml                  # build the cluster
-kubectl get nodes                                 # expect 3 nodes, all Ready
+kubectl get nodes                                 # expect 2 nodes (1 control plane, 1 worker), all Ready
 ```
 
 ## Common problems
